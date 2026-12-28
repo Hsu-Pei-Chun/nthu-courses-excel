@@ -1,36 +1,25 @@
 # Cloudflare Worker 部署指南
 
-要做的事：在 Cloudflare 上跑一個小小的 proxy，讓網頁可以無 CORS 限制地拿到清大課程資料。Worker 每小時第 7 分向清大抓一次，存進 KV；使用者一律拿存好的那份，不必等清大。清大抓不到時沿用上一份。**免費方案就夠用**。
+要做的事：在 Cloudflare 上跑一個小小的 proxy，讓網頁可以無 CORS 限制地拿到清大課程資料。**免費方案就夠用**。
 
-更新既有的 Worker 時，下面兩種做法選一種。
+資料流：
 
-## 做法 A：用指令部署
+1. GitHub Actions「更新課程資料」每小時第 17 分向清大抓檔，放到這個 repo 的 `course-data` 分支
+2. Worker 每小時第 37 分從 GitHub 拿來存進 KV
+3. 使用者一律拿 KV 裡的那份；前面任何一步失敗，都沿用上一份
 
-在這個 repo 的資料夾執行（需要 Node.js；第一次會開瀏覽器登入 Cloudflare）：
+不讓 Cloudflare 直接向清大抓，是因為這段連線常慢到抓不完。
 
-```
-npx wrangler@4 deploy
-```
+## 部署（需要 Node.js，並已用 `npx wrangler@4 login` 登入）
 
-第一次會自動建立 KV 並把 `id` 寫回 `wrangler.jsonc`，請把這個變更 commit。
+**先在預覽網址確認，再切換正式版**，不要直接 `wrangler deploy`：2026-12-28 直接部署時抓不到資料，正式網址中斷了約 4 分鐘。
 
-## 做法 B：在 Cloudflare 網頁上操作
+1. 確認 `course-data` 分支有 `open_course_data.json`（沒有的話，到 Actions → 更新課程資料 → Run workflow）
+2. `npx wrangler@4 versions upload`，打開它顯示的 Version Preview URL，確認看得到課程資料。第一次開啟會順便把資料存進 KV
+3. `npx wrangler@4 versions deploy <version id>@100%`，切換成正式版
+4. `npx wrangler@4 triggers deploy`，更新排程
 
-請照順序做，**先綁好 KV 再換程式**，否則程式會找不到存放的地方而出錯。
-
-### 1. 開啟 Worker
-
-登入 https://dash.cloudflare.com ，點 **Workers & Pages** → `nthu-courses-proxy`（還沒有的話，用 **Create application** → **Create Worker** 建立同名的 Worker）。
-
-### 2. 建立並綁定 KV
-
-1. 到 **Storage & databases → KV** 建立一個 namespace，名稱例如 `nthu-courses`
-2. 回到 Worker 的 **Bindings** → **Add** → **KV namespace**，Variable name 填 `COURSES`，選剛建立的 namespace
-
-### 3. 貼上程式並設定排程
-
-1. 點 **Edit code**，全部刪掉，貼上 `worker.js` 的內容，按 **Deploy**
-2. 到 **Settings → Trigger events**，新增 Cron Trigger：`7 * * * *`
+要回復時：`npx wrangler@4 rollback <前一個 version id>`
 
 ## 拿到你的 Worker URL
 
@@ -56,8 +45,8 @@ https://nthu-courses-proxy.<你的子網域>.workers.dev
 
 | 症狀 | 可能原因 |
 |---|---|
-| Worker URL 回應 502「無法取得課程資料」 | KV 還沒有資料，而且清大 server 暫時抓不到，等一下重試 |
-| 資料一直沒更新 | 到 Worker 的 Logs 看排程的錯誤訊息；回應的 `Last-Modified` 是清大產生該檔的時間 |
+| Worker URL 回應 502「無法取得課程資料」 | KV 還沒有資料，而且暫時連不上 GitHub，等一下重試 |
+| 資料一直沒更新 | 先看 GitHub Actions「更新課程資料」有沒有失敗或被停用（repo 太久沒有動靜時，GitHub 會停用排程），再看 Worker 的 Logs |
 | 錯誤 1101，紀錄提到 `getWithMetadata` | 沒有綁定名為 `COURSES` 的 KV |
 | 顯示 Cloudflare error 1101/1102 | Worker code 有 syntax error，重新貼一次 worker.js |
 | HTML 抓 Worker 還是 CORS error | Worker code 漏了 `Access-Control-Allow-Origin` header，檢查 worker.js 是否完整 |
