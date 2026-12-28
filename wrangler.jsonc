@@ -1,0 +1,12 @@
+// 部署：見 DEPLOY.md
+{
+  "name": "nthu-courses-proxy",
+  "main": "worker.js",
+  "compatibility_date": "2026-07-30",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  // 沒寫 id：第一次 wrangler deploy 會自動建立並寫回這個檔，請把 id 一起 commit
+  "kv_namespaces": [{ "binding": "COURSES" }],
+  // 每小時第 7 分抓一次最新的課程資料
+  "triggers": { "crons": ["7 * * * *"] }
+}
