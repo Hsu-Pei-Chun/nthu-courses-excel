@@ -1,0 +1,29 @@
+name: 更新課程資料
+
+on:
+  # 每小時第 17 分；Cloudflare 的 Worker 在第 37 分來拿
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/publish-course-data.sh, .github/workflows/course-data.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: course-data
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/publish-course-data.sh

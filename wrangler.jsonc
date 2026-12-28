@@ -5,8 +5,9 @@
   "compatibility_date": "2026-07-30",
   "workers_dev": true,
   "observability": { "enabled": true },
-  // 沒寫 id：第一次 wrangler deploy 會自動建立並寫回這個檔，請把 id 一起 commit
-  "kv_namespaces": [{ "binding": "COURSES" }],
-  // 每小時第 7 分抓一次最新的課程資料
-  "triggers": { "crons": ["7 * * * *"] }
+  // 每個版本有自己的預覽網址，切換前先在那裡確認抓得到資料
+  "preview_urls": true,
+  "kv_namespaces": [{ "binding": "COURSES", "id": "54a02facdcf04b65bf0e3a478ffcdf51" }],
+  // 每小時第 37 分拿最新的課程資料（GitHub Actions 在第 17 分向清大抓）
+  "triggers": { "crons": ["37 * * * *"] }
 }
